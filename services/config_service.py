@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from modules.melodi_storage_server.config import PROVIDER_ID, StorageServerDefaults
 from modules.melodi_storage_server.models.config_model import MelodiStorageServerConfigModel
+from .secret_cipher import decrypt_secret, encrypt_secret
 from .storage_backend import MelodiStorageServerBackend
 
 logger = logging.getLogger("melodi_storage_server.config")
@@ -49,13 +50,18 @@ class StorageServerConfigService:
                 ).scalar_one_or_none()
                 if row is None:
                     return defaults
+                try:
+                    plain_secret = decrypt_secret(row.secret_key or "", self.app)
+                except ValueError as exc:
+                    logger.warning("Déchiffrement secret_key melodi_storage_server impossible: %s", exc)
+                    plain_secret = ""
                 return {
                     "endpoint": row.endpoint,
                     "public_endpoint": row.public_endpoint or "",
                     "bucket": row.bucket,
                     "region": row.region,
                     "access_key": row.access_key,
-                    "secret_key": row.secret_key,
+                    "secret_key": plain_secret,
                     "root_prefix": row.root_prefix or "",
                     "upload_mode": row.upload_mode,
                     "download_mode": row.download_mode,
@@ -119,7 +125,7 @@ class StorageServerConfigService:
             row.region = region
             row.access_key = access_key
             if new_secret:
-                row.secret_key = new_secret
+                row.secret_key = encrypt_secret(new_secret, self.app)
             row.root_prefix = root_prefix
             row.upload_mode = upload_mode
             row.download_mode = download_mode

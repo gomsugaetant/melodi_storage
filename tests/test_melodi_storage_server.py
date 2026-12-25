@@ -291,6 +291,16 @@ class TestMelodiStorageServerModule(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.backend.delete("big.bin", path_dir="archives"))
         self.assertFalse(self.backend.exists("big.bin", path_dir="archives"))
 
+    def test_secret_encryption_at_rest(self):
+        from modules.melodi_storage_server.services.secret_cipher import ENC_PREFIX, decrypt_secret, encrypt_secret
+
+        enc = encrypt_secret("super-secret-s3-key")
+        self.assertTrue(enc.startswith(ENC_PREFIX))
+        self.assertNotIn("super-secret-s3-key", enc)
+        self.assertEqual(decrypt_secret(enc), "super-secret-s3-key")
+        # Rétrocompatibilité avec valeur en clair historique
+        self.assertEqual(decrypt_secret("legacy-plain"), "legacy-plain")
+
 
 if __name__ == "__main__":
     unittest.main()
