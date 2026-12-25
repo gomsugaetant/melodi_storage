@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from sqlalchemy import text
 
-from modules.melodi_storage_server.config import StorageServerTables
+from modules.melodi_storage.config import StorageServerTables
 
 
 async def migrate(options: dict) -> bool:

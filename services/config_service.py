@@ -5,12 +5,12 @@ from typing import Any, Dict, Optional
 
 from sqlalchemy import select
 
-from modules.melodi_storage_server.config import PROVIDER_ID, StorageServerDefaults
-from modules.melodi_storage_server.models.config_model import MelodiStorageServerConfigModel
+from modules.melodi_storage.config import PROVIDER_ID, StorageServerDefaults
+from modules.melodi_storage.models.config_model import MelodiStorageServerConfigModel
 from .secret_cipher import decrypt_secret, encrypt_secret
 from .storage_backend import MelodiStorageServerBackend
 
-logger = logging.getLogger("melodi_storage_server.config")
+logger = logging.getLogger("melodi_storage.config")
 
 
 class StorageServerConfigService:

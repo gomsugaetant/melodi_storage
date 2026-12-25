@@ -1,22 +1,22 @@
-"""Point d'entrée du module MELODI Storage Server (`melodi_storage_server`)."""
+"""Point d'entrée du module MELODI Storage (`melodi_storage`)."""
 from __future__ import annotations
 
 import logging
 from typing import Any
 
 from core.module import ApplicationModule, Permission
-from modules.melodi_storage_server.config import MODULE_NAME, PROVIDER_ID
-from modules.melodi_storage_server.controllers import (
+from modules.melodi_storage.config import MODULE_NAME, PROVIDER_ID
+from modules.melodi_storage.controllers import (
     StorageServerAdminWebController,
     StorageServerConfigAPIController,
 )
-from modules.melodi_storage_server.models import MelodiStorageServerConfigModel
-from modules.melodi_storage_server.services import (
+from modules.melodi_storage.models import MelodiStorageServerConfigModel
+from modules.melodi_storage.services import (
     MelodiStorageServerBackend,
     StorageServerConfigService,
 )
 
-logger = logging.getLogger("melodi_storage_server.module")
+logger = logging.getLogger("melodi_storage.module")
 
 
 class MelodiStorageServerModule(ApplicationModule):

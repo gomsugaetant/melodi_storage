@@ -3,7 +3,7 @@ from __future__ import annotations
 from core import get_prefix_table
 from core.db.base_module_tables import BaseModuleTables
 
-MODULE_NAME = "melodi_storage_server"
+MODULE_NAME = "melodi_storage"
 PREFIX_TABLE = get_prefix_table(MODULE_NAME)
 PROVIDER_ID = "melodi_storage_server"
 

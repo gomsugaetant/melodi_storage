@@ -5,8 +5,8 @@ from typing import Any
 
 from core.routing import Request, Response
 from core.routing.decorator import require_permission
-from modules.melodi_storage_server.config import MODULE_NAME
-from modules.melodi_storage_server.services.config_service import StorageServerConfigService
+from modules.melodi_storage.config import MODULE_NAME
+from modules.melodi_storage.services.config_service import StorageServerConfigService
 
 
 class StorageServerConfigAPIController:
@@ -40,9 +40,9 @@ class StorageServerConfigAPIController:
                 pass
 
     @staticmethod
-    @require_permission("melodi_storage_server.config:read")
+    @require_permission("melodi_storage.config:read")
     async def get_config(request: Request, response: Response):
-        """GET /api/melodi_storage_server/config"""
+        """GET /api/melodi_storage/config"""
         try:
             svc = StorageServerConfigAPIController._get_service(request)
             data = await svc.get_safe_config()
@@ -52,9 +52,9 @@ class StorageServerConfigAPIController:
             return response.send_json({"success": False, "error": str(exc)}, status=500)
 
     @staticmethod
-    @require_permission("melodi_storage_server.config:write")
+    @require_permission("melodi_storage.config:write")
     async def save_config(request: Request, response: Response):
-        """POST /api/melodi_storage_server/config"""
+        """POST /api/melodi_storage/config"""
         try:
             body = await StorageServerConfigAPIController._read_json(request)
             svc = StorageServerConfigAPIController._get_service(request)
@@ -71,9 +71,9 @@ class StorageServerConfigAPIController:
             return response.send_json({"success": False, "error": str(exc)}, status=500)
 
     @staticmethod
-    @require_permission("melodi_storage_server.config:write")
+    @require_permission("melodi_storage.config:write")
     async def test_connection(request: Request, response: Response):
-        """POST /api/melodi_storage_server/test-connection"""
+        """POST /api/melodi_storage/test-connection"""
         try:
             body = await StorageServerConfigAPIController._read_json(request)
             svc = StorageServerConfigAPIController._get_service(request)

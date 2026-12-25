@@ -1,5 +1,5 @@
 /**
- * SPA de configuration du connecteur Melodi Storage Server (/admin/melodi_storage_server).
+ * SPA de configuration du connecteur Melodi Storage Server (/admin/melodi_storage).
  * Utilise exclusivement `window.melodi.api` et `window.melodi.errorTracker`.
  */
 
@@ -83,7 +83,7 @@ function initMelodiStorageServerConfig(): void {
   };
 
   const captureError = (err: unknown, code: string): void => {
-    getMelodi()?.errorTracker?.captureException(err, { module: 'melodi_storage_server', error_code: code });
+    getMelodi()?.errorTracker?.captureException(err, { module: 'melodi_storage', error_code: code });
   };
 
   const readPayload = (): Record<string, unknown> => ({
@@ -105,7 +105,7 @@ function initMelodiStorageServerConfig(): void {
     const melodi = getMelodi();
     if (!melodi?.api) return;
     try {
-      const res = await melodi.api.get<StorageServerConfigData>('/api/melodi_storage_server/config', {
+      const res = await melodi.api.get<StorageServerConfigData>('/api/melodi_storage/config', {
         notifyOnError: false,
       });
       const d: StorageServerConfigData = res?.data || (res as StorageServerConfigData) || {};
@@ -125,7 +125,7 @@ function initMelodiStorageServerConfig(): void {
           : 'Aucune clé secrète enregistrée pour le moment.';
       }
     } catch (err: unknown) {
-      captureError(err, 'melodi_storage_server.ui.load_config_failed');
+      captureError(err, 'melodi_storage.ui.load_config_failed');
       showFeedback(false, extractApiError(err, 'Impossible de charger la configuration.'));
     }
   };
@@ -136,14 +136,14 @@ function initMelodiStorageServerConfig(): void {
     if (!melodi?.api) return;
     if (btnSave) btnSave.disabled = true;
     try {
-      const res = await melodi.api.post('/api/melodi_storage_server/config', readPayload(), {
+      const res = await melodi.api.post('/api/melodi_storage/config', readPayload(), {
         notifyOnError: false,
       });
       if (elSecretKey) elSecretKey.value = '';
       showFeedback(true, res?.message || 'Configuration enregistrée avec succès.');
       await loadConfig();
     } catch (err: unknown) {
-      captureError(err, 'melodi_storage_server.ui.save_config_failed');
+      captureError(err, 'melodi_storage.ui.save_config_failed');
       showFeedback(false, extractApiError(err, 'Erreur lors de la sauvegarde.'));
     } finally {
       if (btnSave) btnSave.disabled = false;
@@ -156,7 +156,7 @@ function initMelodiStorageServerConfig(): void {
     if (btnTest) btnTest.disabled = true;
     try {
       const res = await melodi.api.post<StorageServerTestResult>(
-        '/api/melodi_storage_server/test-connection',
+        '/api/melodi_storage/test-connection',
         readPayload(),
         { notifyOnError: false },
       );
@@ -165,7 +165,7 @@ function initMelodiStorageServerConfig(): void {
       const ping = data.ping_ms !== undefined ? ` (${data.ping_ms} ms)` : '';
       showFeedback(ok, `${data.message || res?.message || (ok ? 'Connexion OK' : 'Échec')}${ping}`);
     } catch (err: unknown) {
-      captureError(err, 'melodi_storage_server.ui.test_connection_failed');
+      captureError(err, 'melodi_storage.ui.test_connection_failed');
       showFeedback(false, extractApiError(err, 'Échec du test de connexion.'));
     } finally {
       if (btnTest) btnTest.disabled = false;

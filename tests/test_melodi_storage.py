@@ -8,9 +8,9 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 
 from base.services.storage_service_registry import StorageServiceRegistry, validate_storage_backend
-from modules.melodi_storage_server.config import PROVIDER_ID
-from modules.melodi_storage_server.services.sigv4 import generate_presigned_url, sign_request_headers
-from modules.melodi_storage_server.services.storage_backend import MelodiStorageServerBackend
+from modules.melodi_storage.config import PROVIDER_ID
+from modules.melodi_storage.services.sigv4 import generate_presigned_url, sign_request_headers
+from modules.melodi_storage.services.storage_backend import MelodiStorageServerBackend
 
 
 class _MockMelodiS3Server:
@@ -292,7 +292,7 @@ class TestMelodiStorageServerModule(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.backend.exists("big.bin", path_dir="archives"))
 
     def test_secret_encryption_at_rest(self):
-        from modules.melodi_storage_server.services.secret_cipher import ENC_PREFIX, decrypt_secret, encrypt_secret
+        from modules.melodi_storage.services.secret_cipher import ENC_PREFIX, decrypt_secret, encrypt_secret
 
         enc = encrypt_secret("super-secret-s3-key")
         self.assertTrue(enc.startswith(ENC_PREFIX))

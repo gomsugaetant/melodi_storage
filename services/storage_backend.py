@@ -29,7 +29,7 @@ from core.file_management.storage_interface import (
     StorageListResult,
     StorageObjectInfo,
 )
-from modules.melodi_storage_server.config import PROVIDER_ID, StorageServerDefaults
+from modules.melodi_storage.config import PROVIDER_ID, StorageServerDefaults
 from .s3_client import MelodiS3Client
 from .storage_multipart import StorageMultipartMixin
 

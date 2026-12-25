@@ -1,1 +1,1 @@
-# Package melodi_storage_server
+# Package melodi_storage

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from core.orm.model import BaseModel, Boolean, DateTime, Integer, Mapped, String, Text, mapped_column
-from modules.melodi_storage_server.config import StorageServerDefaults, StorageServerTables
+from modules.melodi_storage.config import StorageServerDefaults, StorageServerTables
 
 
 def _utcnow() -> datetime:

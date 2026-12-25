@@ -22,9 +22,9 @@ from core.file_management.storage_interface import (
     PartUploadResult,
     StorageFile,
 )
-from modules.melodi_storage_server.config import PROVIDER_ID
+from modules.melodi_storage.config import PROVIDER_ID
 
-logger = logging.getLogger("melodi_storage_server.multipart")
+logger = logging.getLogger("melodi_storage.multipart")
 
 
 def encode_multipart_token(upload_id: str, full_key: str) -> str:

@@ -1,4 +1,4 @@
-# MELODI Storage Server (`melodi_storage_server`)
+# MELODI Storage (`melodi_storage`)
 
 Module connecteur officiel de **MELODI ERP** enregistrant le serveur de stockage objet distribué S3 **Melodi Storage Server** dans `StorageServiceRegistry` et `app.storage`.
 
@@ -12,14 +12,14 @@ Module connecteur officiel de **MELODI ERP** enregistrant le serveur de stockage
   - **Upload Direct-to-Storage** (`presigned_put` multipart) ou **Proxy découpé** (`proxy_chunked`).
   - **Download direct 302** (`presigned_url`) ou **Streaming HTTP `Range` (`206`)**.
   - Exploration hiérarchique **`ListObjectsV2`** (`delimiter="/"`), création de dossiers (`create_folder`) et gestion de visibilité `public`/`private` (`set_visibility` via `x-amz-meta-visibility`).
-- **Interface d’administration dédiée** (`/admin/melodi_storage_server`) :
+- **Interface d’administration dédiée** (`/admin/melodi_storage`) :
   - Configuration en base (endpoint interne/public, bucket, région, préfixe racine, clés d’accès, modes d’upload/download, SSL).
   - Test de connexion en temps réel avec création automatique du bucket si absent et mesure de latence (`ping_ms`).
 
 ## Structure du module
 
 ```text
-melodi_storage_server/
+melodi_storage/
 ├── infos.json
 ├── config.py
 ├── module.py
@@ -39,19 +39,19 @@ melodi_storage_server/
 ├── templates/spa/config_shell.html
 ├── static/spa/config/app.ts
 ├── langs/{fr,en}/{infos,messages}.json
-└── tests/test_melodi_storage_server.py
+└── tests/test_melodi_storage.py
 ```
 
 ## Permissions RBAC
 
-- `melodi_storage_server.config:read` — Consulter la configuration Melodi Storage Server.
-- `melodi_storage_server.config:write` — Modifier et tester la configuration Melodi Storage Server.
+- `melodi_storage.config:read` — Consulter la configuration Melodi Storage Server.
+- `melodi_storage.config:write` — Modifier et tester la configuration Melodi Storage Server.
 
 ## Endpoints API
 
-- `GET /api/melodi_storage_server/config` — Récupère la configuration (sans exposer `secret_key`).
-- `POST /api/melodi_storage_server/config` — Valide, persiste et recharge le backend en mémoire.
-- `POST /api/melodi_storage_server/test-connection` — Teste la connectivité S3 et crée le bucket si demandé.
+- `GET /api/melodi_storage/config` — Récupère la configuration (sans exposer `secret_key`).
+- `POST /api/melodi_storage/config` — Valide, persiste et recharge le backend en mémoire.
+- `POST /api/melodi_storage/test-connection` — Teste la connectivité S3 et crée le bucket si demandé.
 
 ## Vérification & Tests
 
@@ -62,7 +62,7 @@ Depuis la racine de MELODI ERP :
 npm run build:check
 
 # Suite de tests unitaires du module
-venv/bin/python -m unittest discover -s modules/melodi_storage_server/tests -v
+venv/bin/python -m unittest discover -s modules/melodi_storage/tests -v
 ```
 
 ## Branches Git
