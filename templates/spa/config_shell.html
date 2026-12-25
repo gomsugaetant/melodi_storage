@@ -1,0 +1,126 @@
+<div class="container-fluid py-3 py-md-4" id="melodi-storage-server-config-root">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h4 fw-bold mb-1 d-flex align-items-center gap-2">
+        <img src="{{ _url('icons', {'name': 'cloud_upload', 'fill': '#4f46e5'}) }}" alt="" width="24" height="24" />
+        <span>{{ t('mss.title', 'Melodi Storage Server') }}</span>
+      </h1>
+      <p class="text-muted small mb-0">
+        {{ t('mss.subtitle', 'Configurez la connexion S3 SigV4 vers votre instance Melodi Storage Server (upload direct presigned, streaming, dossiers et migration).') }}
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="/admin/base/settings#/storage" class="ds-btn ds-btn-outline ds-btn-sm">
+        {{ t('mss.open_storage_settings', 'Paramètres Stockage') }}
+      </a>
+      <a href="/admin/melodi_media/#/all" class="ds-btn ds-btn-outline ds-btn-sm">
+        {{ t('mss.open_media', 'Médiathèque') }}
+      </a>
+    </div>
+  </div>
+
+  <div id="mss-feedback" class="d-none mb-3"></div>
+
+  <div class="ds-card p-3 p-md-4 shadow-sm">
+    <form id="mss-config-form" class="row g-3">
+      <div class="col-12 col-md-6">
+        <label class="ds-label small fw-semibold mb-1" for="mss-endpoint">
+          {{ t('mss.endpoint', 'Endpoint S3 interne') }} *
+        </label>
+        <input type="url" id="mss-endpoint" class="ds-input w-100" placeholder="http://127.0.0.1:9000" required />
+        <div class="form-text small text-muted">{{ t('mss.endpoint_hint', 'URL joignable par le serveur MELODI Python (port S3 par défaut : 9000).') }}</div>
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label class="ds-label small fw-semibold mb-1" for="mss-public-endpoint">
+          {{ t('mss.public_endpoint', 'Endpoint public (Presigned URLs, optionnel)') }}
+        </label>
+        <input type="url" id="mss-public-endpoint" class="ds-input w-100" placeholder="https://s3.monerp.com (laisser vide si identique)" />
+        <div class="form-text small text-muted">{{ t('mss.public_endpoint_hint', 'URL joignable par le navigateur pour les uploads/downloads directs presigned.') }}</div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-4">
+        <label class="ds-label small fw-semibold mb-1" for="mss-bucket">
+          {{ t('mss.bucket', 'Bucket') }} *
+        </label>
+        <input type="text" id="mss-bucket" class="ds-input w-100" placeholder="melodi" required />
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-4">
+        <label class="ds-label small fw-semibold mb-1" for="mss-region">
+          {{ t('mss.region', 'Région') }}
+        </label>
+        <input type="text" id="mss-region" class="ds-input w-100" value="us-east-1" />
+      </div>
+
+      <div class="col-12 col-md-4">
+        <label class="ds-label small fw-semibold mb-1" for="mss-root-prefix">
+          {{ t('mss.root_prefix', 'Préfixe racine (optionnel)') }}
+        </label>
+        <input type="text" id="mss-root-prefix" class="ds-input w-100" placeholder="ex: prod-instance-1" />
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label class="ds-label small fw-semibold mb-1" for="mss-access-key">
+          {{ t('mss.access_key', 'Access Key (Root / IAM)') }} *
+        </label>
+        <input type="text" id="mss-access-key" class="ds-input w-100" placeholder="melodiadmin" autocomplete="off" required />
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label class="ds-label small fw-semibold mb-1" for="mss-secret-key">
+          {{ t('mss.secret_key', 'Secret Key') }}
+        </label>
+        <input type="password" id="mss-secret-key" class="ds-input w-100" placeholder="Laisser vide pour conserver la clé enregistrée" autocomplete="new-password" />
+        <div class="form-text small text-muted" id="mss-secret-status"></div>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-4">
+        <label class="ds-label small fw-semibold mb-1" for="mss-upload-mode">
+          {{ t('mss.upload_mode', 'Mode d’upload navigateur') }}
+        </label>
+        <select id="mss-upload-mode" class="ds-input w-100">
+          <option value="presigned_put">{{ t('mss.upload_mode_presigned', 'Direct-to-Storage (presigned_put — Recommandé)') }}</option>
+          <option value="proxy_chunked">{{ t('mss.upload_mode_proxy', 'Proxy via MELODI (proxy_chunked — Réseau privé)') }}</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-sm-6 col-md-4">
+        <label class="ds-label small fw-semibold mb-1" for="mss-download-mode">
+          {{ t('mss.download_mode', 'Mode de téléchargement') }}
+        </label>
+        <select id="mss-download-mode" class="ds-input w-100">
+          <option value="presigned_url">{{ t('mss.download_mode_presigned', 'URL présignée directe 302 (Recommandé)') }}</option>
+          <option value="stream">{{ t('mss.download_mode_stream', 'Streaming via MELODI (Range 206)') }}</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <label class="ds-label small fw-semibold mb-1" for="mss-presign-expires">
+          {{ t('mss.presign_expires', 'Expiration URLs présignées (sec)') }}
+        </label>
+        <input type="number" id="mss-presign-expires" class="ds-input w-100" min="60" max="86400" value="900" />
+      </div>
+
+      <div class="col-12 d-flex flex-wrap gap-4 pt-1">
+        <label class="d-inline-flex align-items-center gap-2 small" style="cursor: pointer;">
+          <input type="checkbox" id="mss-verify-ssl" checked />
+          <span>{{ t('mss.verify_ssl', 'Vérifier les certificats SSL/TLS') }}</span>
+        </label>
+        <label class="d-inline-flex align-items-center gap-2 small" style="cursor: pointer;">
+          <input type="checkbox" id="mss-auto-create-bucket" checked />
+          <span>{{ t('mss.auto_create_bucket', 'Créer le bucket s’il n’existe pas lors du test') }}</span>
+        </label>
+      </div>
+
+      <div class="col-12 d-flex flex-column-reverse flex-sm-row justify-content-end gap-2 pt-3 border-top">
+        <button type="button" id="mss-btn-test" class="ds-btn ds-btn-outline ds-btn-sm">
+          {{ t('mss.test_connection', 'Tester la connexion') }}
+        </button>
+        <button type="submit" id="mss-btn-save" class="ds-btn ds-btn-primary ds-btn-sm">
+          {{ t('mss.save', 'Enregistrer la configuration') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,13 @@
+{
+  "name": "melodi_storage_server",
+  "title": "MELODI Storage Server",
+  "version": "1.0.0",
+  "description": "Connecteur officiel de stockage objet S3 pour Melodi Storage Server (SigV4, Presigned Multipart/Download, ListObjectsV2, dossiers et visibilité).",
+  "author": "BYT3LAB",
+  "category": "infrastructure",
+  "icon": "cloud_upload",
+  "depends": [
+    "base"
+  ],
+  "depends_python": []
+}
