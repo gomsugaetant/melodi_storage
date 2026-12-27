@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from core.module import ApplicationModule, Permission
+from core.module import ApplicationModule, Perm
 from modules.melodi_storage.config import MODULE_NAME, PROVIDER_ID
 from modules.melodi_storage.controllers import (
     StorageServerAdminWebController,
@@ -30,23 +30,20 @@ class MelodiStorageServerModule(ApplicationModule):
         self.config_service: StorageServerConfigService | None = None
         self.storage_backend: MelodiStorageServerBackend | None = None
 
-    def _get_permissions(self) -> list[Permission]:
-        return [
-            Permission(
-                self,
-                "config:read",
-                description="Consulter la configuration Melodi Storage Server",
-                title_key="mss.perm_config_read_title",
-                description_key="mss.perm_config_read_desc",
-            ),
-            Permission(
-                self,
-                "config:write",
-                description="Modifier et tester la configuration Melodi Storage Server",
-                title_key="mss.perm_config_write_title",
-                description_key="mss.perm_config_write_desc",
-            ),
-        ]
+    permissions = [
+        Perm(
+            "config:read",
+            "Consulter la configuration Melodi Storage Server",
+            title_key="mss.perm_config_read_title",
+            description_key="mss.perm_config_read_desc",
+        ),
+        Perm(
+            "config:write",
+            "Modifier et tester la configuration Melodi Storage Server",
+            title_key="mss.perm_config_write_title",
+            description_key="mss.perm_config_write_desc",
+        ),
+    ]
 
     async def run_dev_migrations(self) -> None:
         if getattr(self.app, "db", None):
@@ -92,7 +89,6 @@ class MelodiStorageServerModule(ApplicationModule):
             storage_facade.register_backend(PROVIDER_ID, backend)
 
     async def load(self) -> None:
-        self.permissions = self._get_permissions()
         self.config_service = StorageServerConfigService(self)
         self.storage_backend = MelodiStorageServerBackend()
 
