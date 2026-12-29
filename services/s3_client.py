@@ -7,11 +7,27 @@ from __future__ import annotations
 import hashlib
 import xml.etree.ElementTree as ET
 from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
-from urllib.parse import urlencode
+from urllib.parse import quote, unquote, urlencode
 
 import httpx
 
 from .sigv4 import UNSIGNED_PAYLOAD, generate_presigned_url, sign_request_headers, uri_encode_component, uri_encode_path
+
+
+def encode_s3_meta_value(value: Any) -> str:
+    """Encode une valeur de métadonnée pour header HTTP ``x-amz-meta-*`` (UTF-8 / retours ligne sûrs)."""
+    raw = str(value)
+    if all(32 <= ord(ch) <= 126 for ch in raw) and not raw.startswith("utf8:"):
+        return raw
+    return "utf8:" + quote(raw, safe="")
+
+
+def decode_s3_meta_value(value: Any) -> str:
+    """Décode une valeur de header HTTP ``x-amz-meta-*`` éventuellement encodée en ``utf8:``."""
+    raw = str(value)
+    if raw.startswith("utf8:"):
+        return unquote(raw[5:])
+    return raw
 
 
 class S3RequestError(Exception):
@@ -182,7 +198,7 @@ class MelodiS3Client:
         hdrs: Dict[str, str] = {"Content-Type": content_type or "application/octet-stream"}
         for k, v in (metadata or {}).items():
             if v is not None:
-                hdrs[f"x-amz-meta-{str(k).strip().lower()}"] = str(v)
+                hdrs[f"x-amz-meta-{str(k).strip().lower()}"] = encode_s3_meta_value(v)
         signed = self._signed_headers("PUT", url, headers=hdrs, payload=data)
         async with self._async_client() as client:
             resp = await client.put(url, headers=signed, content=data)
@@ -241,7 +257,7 @@ class MelodiS3Client:
         }
         for k, v in (metadata or {}).items():
             if v is not None:
-                hdrs[f"x-amz-meta-{str(k).strip().lower()}"] = str(v)
+                hdrs[f"x-amz-meta-{str(k).strip().lower()}"] = encode_s3_meta_value(v)
         signed = self._signed_headers("PUT", url, headers=hdrs)
         async with self._async_client() as client:
             resp = await client.put(url, headers=signed)
@@ -320,7 +336,7 @@ class MelodiS3Client:
         hdrs: Dict[str, str] = {"Content-Type": content_type or "application/octet-stream"}
         for k, v in (metadata or {}).items():
             if v is not None:
-                hdrs[f"x-amz-meta-{str(k).strip().lower()}"] = str(v)
+                hdrs[f"x-amz-meta-{str(k).strip().lower()}"] = encode_s3_meta_value(v)
         signed = self._signed_headers("POST", url, headers=hdrs, query_params=q)
         async with self._async_client() as client:
             resp = await client.post(url, headers=signed)
@@ -416,7 +432,7 @@ class MelodiS3Client:
             for k, v in resp.headers.items():
                 kl = k.lower()
                 if kl.startswith("x-amz-meta-"):
-                    custom_meta[kl[len("x-amz-meta-"):]] = v
+                    custom_meta[kl[len("x-amz-meta-"):]] = decode_s3_meta_value(v)
             return {
                 "size": int(resp.headers.get("Content-Length") or 0),
                 "mime_type": resp.headers.get("Content-Type") or "application/octet-stream",
@@ -424,6 +440,29 @@ class MelodiS3Client:
                 "modified_at": resp.headers.get("Last-Modified") or "",
                 "custom_metadata": custom_meta,
             }
+
+    def copy_object_metadata_sync(
+        self,
+        *,
+        bucket: str,
+        key: str,
+        content_type: str,
+        metadata: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        url = self._build_url(bucket=bucket, key=key)
+        hdrs: Dict[str, str] = {
+            "x-amz-copy-source": uri_encode_path(f"/{bucket}/{key.lstrip('/')}"),
+            "x-amz-metadata-directive": "REPLACE",
+            "Content-Type": content_type or "application/octet-stream",
+        }
+        for k, v in (metadata or {}).items():
+            if v is not None:
+                hdrs[f"x-amz-meta-{str(k).strip().lower()}"] = encode_s3_meta_value(v)
+        signed = self._signed_headers("PUT", url, headers=hdrs)
+        with self._sync_client() as client:
+            resp = client.put(url, headers=signed)
+            self._raise_if_error(resp, "CopyObject")
+            return {"etag": (resp.headers.get("ETag") or "").strip('"')}
 
     def delete_object_sync(self, *, bucket: str, key: str) -> bool:
         url = self._build_url(bucket=bucket, key=key)

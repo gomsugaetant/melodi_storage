@@ -137,6 +137,7 @@ class StorageMultipartMixin:
         visibility: str = "private",
         access_rights: str = "rw",
         mime_type: Optional[str] = None,
+        metadata: Optional[Dict[str, Any]] = None,
     ) -> StorageFile:
         """Finalise l'upload multipart S3 et retourne le descripteur ``StorageFile``."""
         upload_id, full_key = decode_multipart_token(provider_upload_id)
@@ -148,6 +149,7 @@ class StorageMultipartMixin:
         )
         file_size = sum(int(p.get("size") or 0) for p in parts)
         etag = comp.get("etag") or ""
+        custom_meta: Dict[str, Any] = {}
         try:
             head = await asyncio.to_thread(
                 self._client().head_object_sync,  # type: ignore[attr-defined]
@@ -156,8 +158,23 @@ class StorageMultipartMixin:
             )
             file_size = int(head.get("size") or file_size)
             etag = head.get("etag") or etag
+            custom_meta = dict(head.get("custom_metadata") or {})
         except Exception as exc:
             logger.debug("HeadObject post-complete_multipart ignoré pour %s: %s", full_key, exc)
+
+        if metadata and hasattr(self, "set_metadata"):
+            try:
+                updated = await asyncio.to_thread(
+                    self.set_metadata,  # type: ignore[attr-defined]
+                    filename,
+                    metadata,
+                    path_dir,
+                    True,
+                )
+                if isinstance(updated, dict) and isinstance(updated.get("custom_metadata"), dict):
+                    custom_meta.update(updated["custom_metadata"])
+            except Exception as exc:
+                logger.debug("set_metadata post-complete_multipart ignoré pour %s: %s", full_key, exc)
 
         eff_mime = mime_type or mimetypes.guess_type(filename)[0] or "application/octet-stream"
         dir_str = path_dir if isinstance(path_dir, str) else "/".join([p for p in path_dir if p])
@@ -169,12 +186,13 @@ class StorageMultipartMixin:
             mime_type=eff_mime,
             storage_backend=PROVIDER_ID,
             metadata={
+                **custom_meta,
                 "filename": safe_name,
                 "path": self._get_safe_path(filename, path_dir),  # type: ignore[attr-defined]
                 "size": file_size,
                 "mime_type": eff_mime,
                 "etag": etag,
-                "visibility": visibility,
+                "visibility": custom_meta.get("visibility", visibility),
                 "backend": PROVIDER_ID,
             },
         )

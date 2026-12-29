@@ -23,11 +23,13 @@ from werkzeug.utils import secure_filename
 
 from core.file_management.storage_interface import (
     DownloadTarget,
+    IMMUTABLE_SYSTEM_METADATA_KEYS,
     StorageCapabilities,
     StorageFile,
     StorageInterface,
     StorageListResult,
     StorageObjectInfo,
+    normalize_storage_metadata,
 )
 from modules.melodi_storage.config import PROVIDER_ID, StorageServerDefaults
 from .s3_client import MelodiS3Client
@@ -120,6 +122,7 @@ class MelodiStorageServerBackend(StorageMultipartMixin, StorageInterface):
         path_dir: Union[str, List[str]] = "",
         access_rights: str = "rw",
         visibility: str = "private",
+        metadata: Optional[Dict[str, Any]] = None,
     ) -> StorageFile:
         if isinstance(file, (bytes, bytearray, memoryview)):
             raw = bytes(file)
@@ -141,22 +144,31 @@ class MelodiStorageServerBackend(StorageMultipartMixin, StorageInterface):
         )
         s3_key = self._to_s3_key(filename, path_dir)
         sha256 = hashlib.sha256(raw).hexdigest()
+        extra_meta = normalize_storage_metadata(metadata)
+        s3_meta: Dict[str, str] = {
+            **{str(k).strip().lower(): str(v) for k, v in extra_meta.items() if v is not None},
+            "visibility": visibility,
+            "access_rights": access_rights,
+            "sha256": sha256,
+        }
         res = await self._client().put_object(
             bucket=self.bucket,
             key=s3_key,
             data=raw,
             content_type=mime_type,
-            metadata={"visibility": visibility, "access_rights": access_rights, "sha256": sha256},
+            metadata=s3_meta,
         )
         dir_str = path_dir if isinstance(path_dir, str) else "/".join([p for p in path_dir if p])
+        safe_name = secure_filename(filename) or filename
         return StorageFile(
-            filename=secure_filename(filename) or filename,
+            filename=safe_name,
             path_dir=dir_str,
             file_size=len(raw),
             mime_type=mime_type,
             storage_backend=PROVIDER_ID,
             metadata={
-                "filename": secure_filename(filename) or filename,
+                **s3_meta,
+                "filename": safe_name,
                 "path": self._get_safe_path(filename, path_dir),
                 "size": len(raw),
                 "mime_type": mime_type,
@@ -201,7 +213,52 @@ class MelodiStorageServerBackend(StorageMultipartMixin, StorageInterface):
             "visibility": custom.get("visibility", "private"),
             "sha256": custom.get("sha256"),
             "backend": PROVIDER_ID,
+            "custom_metadata": dict(custom),
             **custom,
+        }
+
+    def set_metadata(
+        self,
+        filename: str,
+        metadata: Dict[str, Any],
+        path_dir: Union[str, List[str]] = "",
+        merge: bool = True,
+    ) -> Dict[str, Any]:
+        """Persiste ou met à jour les métadonnées ``x-amz-meta-*`` de l'objet sur Melodi Storage Server."""
+        s3_key = self._to_s3_key(filename, path_dir)
+        client = self._client()
+        head = client.head_object_sync(bucket=self.bucket, key=s3_key)
+        cleaned = normalize_storage_metadata(metadata)
+        norm_new = {
+            str(k).strip().lower(): str(v)
+            for k, v in cleaned.items()
+            if v is not None and str(k).strip().lower() not in IMMUTABLE_SYSTEM_METADATA_KEYS
+        }
+
+        if merge:
+            updated_custom = dict(head.get("custom_metadata") or {})
+            updated_custom.update(norm_new)
+        else:
+            updated_custom = dict(norm_new)
+
+        client.copy_object_metadata_sync(
+            bucket=self.bucket,
+            key=s3_key,
+            content_type=head.get("mime_type") or "application/octet-stream",
+            metadata=updated_custom,
+        )
+        return {
+            "filename": secure_filename(filename) or filename,
+            "path": self._get_safe_path(filename, path_dir),
+            "size": head["size"],
+            "mime_type": head["mime_type"],
+            "etag": head["etag"],
+            "modified_at": self._now(),
+            "visibility": updated_custom.get("visibility", "private"),
+            "sha256": updated_custom.get("sha256"),
+            "backend": PROVIDER_ID,
+            "custom_metadata": dict(updated_custom),
+            **updated_custom,
         }
 
     def update(self, filename: str, new_file, path_dir: Union[str, List[str]] = "") -> bool:
